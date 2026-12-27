@@ -176,8 +176,7 @@ class BaseCSV(View):
         except UnicodeEncodeError:
             raise falcon.HTTPBadRequest("Wrong encoding", "Wrong encoding")
         filename, ext = os.path.splitext(file.filename)
-        attachment = 'attachment; filename="{name}.geocoded.csv"'.format(name=filename)
-        resp.set_header("Content-Disposition", attachment)
+        resp.downloadable_as = "{name}.geocoded.csv".format(name=filename)
         content_type = "text/csv; charset={encoding}".format(encoding=encoding)
         resp.set_header("Content-Type", content_type)
 

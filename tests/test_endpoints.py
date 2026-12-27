@@ -32,11 +32,13 @@ def test_csv_endpoint_with_accent_in_filename(client, factory):
         "name,street,postcode,city\n"
         "Boulangerie Brûlé,rue des avions,31310,Montbrun-Bocage"
     )
-    files = {"data": (content, "liste.médecins.csv")}
+    files = {"data": (content, "sœurs.médecins.csv")}
     form = {"columns": ["street", "postcode", "city"]}
     resp = client.post("/search/csv", data=form, files=files)
     assert resp.status == falcon.HTTP_200
-    assert "liste.médecins.geocoded.csv" in resp.headers["Content-Disposition"]
+    assert resp.headers["Content-Disposition"].endswith(
+        "filename*=UTF-8''s%C5%93urs.m%C3%A9decins.geocoded.csv"
+    )
     data = resp.text
     assert data.count("Montbrun-Bocage") == 3
     assert data.count("Boulangerie Brûlé") == 1  # Make sure accents are ok.

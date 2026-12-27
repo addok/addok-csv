@@ -193,6 +193,11 @@ class BaseCSV(View):
                 headers.append(header)
         return self.base_headers + headers
 
+    def match_filters(self, req):
+        """The name of the column to read for each filter."""
+        columns = {name: req.get_param(name) for name in config.FILTERS}
+        return {name: column for name, column in columns.items() if column}
+
     def match_row_filters(self, row, filters):
         return {k: row.get(v, "") for k, v in filters.items()}
 

@@ -1,13 +1,8 @@
 from codecs import BOM_UTF8
 
 import falcon
-import pytest
 
 from addok.config import config
-
-filters_fail = pytest.mark.xfail(
-    reason="addok 1.3.1 and later give a list to match_row_filters", strict=True
-)
 
 
 def test_csv_endpoint(client, factory):
@@ -197,7 +192,6 @@ def test_csv_reverse_endpoint(client, factory):
     assert "rue des brûlés" in resp.text
 
 
-@filters_fail
 def test_csv_endpoint_can_be_filtered(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     factory(name="rue des avions", postcode="09350", city="Fornex")
@@ -222,7 +216,6 @@ def test_csv_endpoint_can_be_filtered(client, factory):
     assert resp.text.count("31310") == 0
 
 
-@filters_fail
 def test_csv_endpoint_skip_empty_filter_value(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     content = "rue,code postal,ville\n" "rue des avions,,Montbrun-Bocage"
@@ -282,7 +275,6 @@ def test_csv_endpoint_can_use_geoboost(client, factory):
     assert resp.text.count("31310") == 0
 
 
-@filters_fail
 def test_csv_reverse_endpoint_can_be_filtered(client, factory):
     factory(
         id="brules",

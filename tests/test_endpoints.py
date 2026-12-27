@@ -1,13 +1,10 @@
 from codecs import BOM_UTF8
 
 import falcon
-import pytest
 
+import addok_csv
 from addok.config import config
-
-filters_fail = pytest.mark.xfail(
-    reason="addok 1.3.1 and later give a list to match_row_filters", strict=True
-)
+from conftest import Client
 
 
 def test_csv_endpoint(client, factory):
@@ -37,11 +34,13 @@ def test_csv_endpoint_with_accent_in_filename(client, factory):
         "name,street,postcode,city\n"
         "Boulangerie Brûlé,rue des avions,31310,Montbrun-Bocage"
     )
-    files = {"data": (content, "liste.médecins.csv")}
+    files = {"data": (content, "sœurs.médecins.csv")}
     form = {"columns": ["street", "postcode", "city"]}
     resp = client.post("/search/csv", data=form, files=files)
     assert resp.status == falcon.HTTP_200
-    assert "liste.médecins.geocoded.csv" in resp.headers["Content-Disposition"]
+    assert resp.headers["Content-Disposition"].endswith(
+        "filename*=UTF-8''s%C5%93urs.m%C3%A9decins.geocoded.csv"
+    )
     data = resp.text
     assert data.count("Montbrun-Bocage") == 3
     assert data.count("Boulangerie Brûlé") == 1  # Make sure accents are ok.
@@ -197,7 +196,6 @@ def test_csv_reverse_endpoint(client, factory):
     assert "rue des brûlés" in resp.text
 
 
-@filters_fail
 def test_csv_endpoint_can_be_filtered(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     factory(name="rue des avions", postcode="09350", city="Fornex")
@@ -222,7 +220,19 @@ def test_csv_endpoint_can_be_filtered(client, factory):
     assert resp.text.count("31310") == 0
 
 
-@filters_fail
+def test_parameters_can_be_in_the_url(client, factory):
+    factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
+    factory(name="rue des avions", postcode="09350", city="Fornex")
+    resp = client.post(
+        "/search/csv/",
+        files={"data": ("rue,cp,note\nrue des avions,09350,x", "file.csv")},
+        data={"columns": "rue"},
+        query_string="postcode=cp&min_score=0",
+    )
+    assert "Fornex" in resp.text
+    assert "Montbrun-Bocage" not in resp.text
+
+
 def test_csv_endpoint_skip_empty_filter_value(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     content = "rue,code postal,ville\n" "rue des avions,,Montbrun-Bocage"
@@ -234,6 +244,16 @@ def test_csv_endpoint_skip_empty_filter_value(client, factory):
     )
     assert resp.status == falcon.HTTP_200
     assert resp.text.count("31310") == 2
+
+
+def test_filter_by_an_unknown_column(client):
+    resp = client.post(
+        "/search/csv/",
+        files={"data": ("rue,cp\nrue des avions,31310", "file.csv")},
+        data={"columns": "rue", "postcode": "code postal"},
+    )
+    assert resp.status == falcon.HTTP_400
+    assert "code postal" in resp.json["title"]
 
 
 def test_csv_endpoint_can_use_geoboost(client, factory):
@@ -282,7 +302,6 @@ def test_csv_endpoint_can_use_geoboost(client, factory):
     assert resp.text.count("31310") == 0
 
 
-@filters_fail
 def test_csv_reverse_endpoint_can_be_filtered(client, factory):
     factory(
         id="brules",
@@ -372,3 +391,15 @@ def test_can_control_min_score(client, factory, monkeypatch):
     form = {"columns": ["street", "postcode", "city"], "min_score": "0.1"}
     resp = client.post("/search/csv", data=form, files=files)
     assert "rue des avions qui volent avec des ailes" in resp.text
+
+
+def test_can_control_max_size(monkeypatch):
+    monkeypatch.setitem(config, "CSV_MAX_SIZE", 100)
+    app = falcon.App()
+    addok_csv.register_http_endpoint(app)
+    client = Client(app)
+    resp = client.post("/search/csv", files={"data": ("q\n" + "a" * 98, "file.csv")})
+    assert resp.status == falcon.HTTP_200
+    resp = client.post("/search/csv", files={"data": ("q\n" + "a" * 99, "file.csv")})
+    assert resp.status == falcon.HTTP_400
+    assert resp.json["description"] == "body part is too large"

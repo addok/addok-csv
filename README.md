@@ -1,16 +1,15 @@
 # Addok plugin add CSV geocoding endpoints
 
-> [!WARNING]
-> **This plugin is no longer maintained.** Please use [addok-server](https://github.com/livingdata-co/addok-server) instead, which provides built-in CSV geocoding capabilities with broad compatibility with addok-csv.
+This plugin suits small files, up to about 10,000 rows: a file is handled by one
+process, in one request. For larger files, use
+[addok-server](https://github.com/livingdata-co/addok-server), which shares the
+rows between several processes and requires Node.js.
 
 ## Install
 
     pip install addok-csv
 
 ## API
-
-**Warning: this plugin will not work when running `addok serve`, you need either
-gunicorn or uWSGI (see [falcon-multipart issue](https://github.com/yohanboniface/falcon-multipart/issues/1)).**
 
 This plugin adds the following endpoints:
 
@@ -64,3 +63,6 @@ parameter.
 - CSV_ENCODING: default encoding to open CSV files (default: 'utf-8-sig')
 - CSV_EXTRA_FIELDS: list of field names to be added to the results rows
   (default: names of the registered `FIELDS`)
+- CSV_MAX_SIZE: maximum size of a file, in bytes; larger ones are refused
+  (default: 10485760, 10 MB). By default, gunicorn also stops a request after 30
+  seconds: see its `--timeout` option.

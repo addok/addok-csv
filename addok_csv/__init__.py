@@ -13,6 +13,8 @@ from addok.http import View, log_notfound, log_query
 
 
 def register_http_endpoint(api):
+    multipart = api.req_options.media_handlers[falcon.MEDIA_MULTIPART]
+    multipart.parse_options.max_body_part_buffer_size = config.CSV_MAX_SIZE
     api.add_route("/search/csv", CSVSearch())
     api.add_route("/reverse/csv", CSVReverse())
 
@@ -40,6 +42,7 @@ def preconfigure(config):
         "result_housenumber",
     ]
     config.CSV_MIN_SCORE = 0.5
+    config.CSV_MAX_SIZE = 10 * 1024 * 1024
 
 
 @config.on_load
@@ -110,7 +113,7 @@ class BaseCSV(View):
     def compute_fieldnames(self, req, file, rows):
         fieldnames = rows.fieldnames[:]
         columns = req.get_param_as_list("columns") or fieldnames[:]  # noqa
-        for column in columns:
+        for column in [*columns, *self.match_filters(req).values()]:
             if column not in fieldnames:
                 msg = "Cannot found column '{}' in columns {}".format(
                     column, fieldnames
@@ -151,7 +154,8 @@ class BaseCSV(View):
                 file.get_data()
             else:
                 form[part.name].append(part.text)
-        req._params = form
+        # The parameters can be in the URL, in the form or in both.
+        req.params.update(form)
         return file
 
     def on_post(self, req, resp, **kwargs):
@@ -175,8 +179,7 @@ class BaseCSV(View):
         except UnicodeEncodeError:
             raise falcon.HTTPBadRequest("Wrong encoding", "Wrong encoding")
         filename, ext = os.path.splitext(file.filename)
-        attachment = 'attachment; filename="{name}.geocoded.csv"'.format(name=filename)
-        resp.set_header("Content-Disposition", attachment)
+        resp.downloadable_as = "{name}.geocoded.csv".format(name=filename)
         content_type = "text/csv; charset={encoding}".format(encoding=encoding)
         resp.set_header("Content-Type", content_type)
 
@@ -192,6 +195,11 @@ class BaseCSV(View):
             if header not in headers:
                 headers.append(header)
         return self.base_headers + headers
+
+    def match_filters(self, req):
+        """The name of the column to read for each filter."""
+        columns = {name: req.get_param(name) for name in config.FILTERS}
+        return {name: column for name, column in columns.items() if column}
 
     def match_row_filters(self, row, filters):
         return {k: row.get(v, "") for k, v in filters.items()}

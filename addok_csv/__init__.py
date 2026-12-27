@@ -148,7 +148,7 @@ class BaseCSV(View):
                 file = part
                 # Force reading the stream, otherwise Falcon will consume it while
                 # parsing the rest of the multipart body…
-                file.data
+                file.get_data()
             else:
                 form[part.name].append(part.text)
         req._params = form

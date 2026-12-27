@@ -7,6 +7,9 @@ test:
 testcoverage:
 	python -m pytest --cov-report lcov --cov=addok_csv tests/
 
+lint:
+	ruff check addok_csv tests
+
 clean:
 	rm -rf dist/ build/
 

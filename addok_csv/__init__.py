@@ -144,7 +144,6 @@ class BaseCSV(View):
             writer.writerow(row)
 
     def parse_multipart(self, req):
-        # TODO move out from Falcon.
         if req.content_length is None:
             # The client did not give the size (Transfer-Encoding: chunked).
             if not req.env.get("wsgi.input_terminated"):

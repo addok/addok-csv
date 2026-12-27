@@ -40,6 +40,20 @@ def test_form_without_a_new_line_at_the_end(client, factory):
     assert "street" in resp.text
 
 
+def test_form_without_content_length(client, factory):
+    factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
+    files = {"data": ("q\nrue des avions 31310 Montbrun-Bocage", "file.csv")}
+    # The server knows where the form ends, as gunicorn does.
+    environ = {"CONTENT_LENGTH": "", "wsgi.input_terminated": True}
+    resp = client.post("/search/csv", files=files, extras=environ)
+    assert resp.status == falcon.HTTP_200
+    assert "street" in resp.text
+    # It does not, as with addok serve.
+    environ = {"CONTENT_LENGTH": ""}
+    resp = client.post("/search/csv", files=files, extras=environ)
+    assert resp.status == falcon.HTTP_411
+
+
 def test_csv_endpoint_with_accent_in_filename(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     content = (

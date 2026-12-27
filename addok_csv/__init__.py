@@ -2,6 +2,7 @@ import codecs
 import csv
 import io
 import os
+import sys
 from collections import defaultdict
 
 import falcon
@@ -144,6 +145,14 @@ class BaseCSV(View):
 
     def parse_multipart(self, req):
         # TODO move out from Falcon.
+        if req.content_length is None:
+            # The client did not give the size (Transfer-Encoding: chunked).
+            if not req.env.get("wsgi.input_terminated"):
+                raise falcon.HTTPLengthRequired(
+                    description="This server needs a Content-Length header."
+                )
+            # Falcon needs a size: it stops before, at the end of the form.
+            req.env["CONTENT_LENGTH"] = str(sys.maxsize)
         form = defaultdict(list)
         file = None
         for part in req.get_media():

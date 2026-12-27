@@ -216,6 +216,19 @@ def test_csv_endpoint_can_be_filtered(client, factory):
     assert resp.text.count("31310") == 0
 
 
+def test_parameters_can_be_in_the_url(client, factory):
+    factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
+    factory(name="rue des avions", postcode="09350", city="Fornex")
+    resp = client.post(
+        "/search/csv/",
+        files={"data": ("rue,cp,note\nrue des avions,09350,x", "file.csv")},
+        data={"columns": "rue"},
+        query_string="postcode=cp&min_score=0",
+    )
+    assert "Fornex" in resp.text
+    assert "Montbrun-Bocage" not in resp.text
+
+
 def test_csv_endpoint_skip_empty_filter_value(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     content = "rue,code postal,ville\n" "rue des avions,,Montbrun-Bocage"

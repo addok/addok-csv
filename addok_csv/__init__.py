@@ -151,7 +151,8 @@ class BaseCSV(View):
                 file.get_data()
             else:
                 form[part.name].append(part.text)
-        req._params = form
+        # The parameters can be in the URL, in the form or in both.
+        req.params.update(form)
         return file
 
     def on_post(self, req, resp, **kwargs):

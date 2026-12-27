@@ -28,6 +28,32 @@ def test_csv_endpoint(client, factory):
     assert data.count("Boulangerie Brûlé") == 1  # Make sure accents are ok.
 
 
+def test_form_without_a_new_line_at_the_end(client, factory):
+    factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
+    body = (
+        b'--limit\r\nContent-Disposition: form-data; name="data"; filename="a.csv"\r\n'
+        b"\r\nq\nrue des avions 31310 Montbrun-Bocage\r\n--limit--"
+    )
+    headers = {"Content-Type": "multipart/form-data; boundary=limit"}
+    resp = client.simulate_post("/search/csv", body=body, headers=headers)
+    assert resp.status == falcon.HTTP_200
+    assert "street" in resp.text
+
+
+def test_form_without_content_length(client, factory):
+    factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
+    files = {"data": ("q\nrue des avions 31310 Montbrun-Bocage", "file.csv")}
+    # The server knows where the form ends, as gunicorn does.
+    environ = {"CONTENT_LENGTH": "", "wsgi.input_terminated": True}
+    resp = client.post("/search/csv", files=files, extras=environ)
+    assert resp.status == falcon.HTTP_200
+    assert "street" in resp.text
+    # It does not, as with addok serve.
+    environ = {"CONTENT_LENGTH": ""}
+    resp = client.post("/search/csv", files=files, extras=environ)
+    assert resp.status == falcon.HTTP_411
+
+
 def test_csv_endpoint_with_accent_in_filename(client, factory):
     factory(name="rue des avions", postcode="31310", city="Montbrun-Bocage")
     content = (

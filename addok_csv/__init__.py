@@ -13,6 +13,8 @@ from addok.http import View, log_notfound, log_query
 
 
 def register_http_endpoint(api):
+    multipart = api.req_options.media_handlers[falcon.MEDIA_MULTIPART]
+    multipart.parse_options.max_body_part_buffer_size = config.CSV_MAX_SIZE
     api.add_route("/search/csv", CSVSearch())
     api.add_route("/reverse/csv", CSVReverse())
 
@@ -40,6 +42,7 @@ def preconfigure(config):
         "result_housenumber",
     ]
     config.CSV_MIN_SCORE = 0.5
+    config.CSV_MAX_SIZE = 10 * 1024 * 1024
 
 
 @config.on_load

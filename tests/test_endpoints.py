@@ -2,7 +2,9 @@ from codecs import BOM_UTF8
 
 import falcon
 
+import addok_csv
 from addok.config import config
+from conftest import Client
 
 
 def test_csv_endpoint(client, factory):
@@ -389,3 +391,15 @@ def test_can_control_min_score(client, factory, monkeypatch):
     form = {"columns": ["street", "postcode", "city"], "min_score": "0.1"}
     resp = client.post("/search/csv", data=form, files=files)
     assert "rue des avions qui volent avec des ailes" in resp.text
+
+
+def test_can_control_max_size(monkeypatch):
+    monkeypatch.setitem(config, "CSV_MAX_SIZE", 100)
+    app = falcon.App()
+    addok_csv.register_http_endpoint(app)
+    client = Client(app)
+    resp = client.post("/search/csv", files={"data": ("q\n" + "a" * 98, "file.csv")})
+    assert resp.status == falcon.HTTP_200
+    resp = client.post("/search/csv", files={"data": ("q\n" + "a" * 99, "file.csv")})
+    assert resp.status == falcon.HTTP_400
+    assert resp.json["description"] == "body part is too large"

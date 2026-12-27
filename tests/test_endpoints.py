@@ -229,6 +229,16 @@ def test_csv_endpoint_skip_empty_filter_value(client, factory):
     assert resp.text.count("31310") == 2
 
 
+def test_filter_by_an_unknown_column(client):
+    resp = client.post(
+        "/search/csv/",
+        files={"data": ("rue,cp\nrue des avions,31310", "file.csv")},
+        data={"columns": "rue", "postcode": "code postal"},
+    )
+    assert resp.status == falcon.HTTP_400
+    assert "code postal" in resp.json["title"]
+
+
 def test_csv_endpoint_can_use_geoboost(client, factory):
     factory(
         name="rue des avions",

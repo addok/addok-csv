@@ -110,7 +110,7 @@ class BaseCSV(View):
     def compute_fieldnames(self, req, file, rows):
         fieldnames = rows.fieldnames[:]
         columns = req.get_param_as_list("columns") or fieldnames[:]  # noqa
-        for column in columns:
+        for column in [*columns, *self.match_filters(req).values()]:
             if column not in fieldnames:
                 msg = "Cannot found column '{}' in columns {}".format(
                     column, fieldnames

@@ -129,8 +129,8 @@ class BaseCSV(View):
         return io.StringIO()
 
     def compute_writer(self, req, output, fieldnames, dialect, encoding):
-        if encoding.startswith("utf-8") and req.get_param_as_bool("with_bom"):
-            # Make Excel happy with UTF-8
+        if encoding == "utf-8" and req.get_param_as_bool("with_bom"):
+            # Make Excel happy with UTF-8. The utf-8-sig encoding already adds it.
             output.write(codecs.BOM_UTF8.decode("utf-8"))
         writer = csv.DictWriter(
             output, fieldnames, dialect=dialect, extrasaction="ignore"

@@ -1,6 +1,7 @@
 from codecs import BOM_UTF8
 
 import falcon
+import pytest
 
 import addok_csv
 from addok.config import config
@@ -182,6 +183,23 @@ def test_csv_endpoint_with_one_column_and_no_columns_param(client, factory):
     assert resp.status == falcon.HTTP_200
     assert resp.content.startswith(BOM_UTF8 + b"Adresses;latitude;longitude")
     assert "Rue d’Aubervilliers, 75018 Paris" in resp.text
+
+
+@pytest.mark.parametrize(
+    "data,boms",
+    [
+        ({}, 1),  # The default encoding, utf-8-sig, writes it.
+        ({"with_bom": "true"}, 1),
+        ({"encoding": "utf-8"}, 0),
+        ({"encoding": "utf-8", "with_bom": "true"}, 1),
+    ],
+)
+def test_csv_endpoint_bom(client, factory, data, boms):
+    factory(name="rue des avions", city="Montbrun-Bocage")
+    files = {"data": ("adresse\nrue des avions Montbrun-Bocage", "file.csv")}
+    resp = client.post("/search/csv/", files=files, data=data)
+    assert resp.status == falcon.HTTP_200
+    assert resp.content.startswith(BOM_UTF8 * boms + b"adresse")
 
 
 def test_csv_endpoint_with_not_enough_content(client, factory):

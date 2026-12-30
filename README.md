@@ -75,7 +75,7 @@ The parameters are `data`, `encoding`, `with_bom`, `delimiter`, `quote`, and the
 
 ## Configuration
 
-These settings go in the [configuration file](https://addok.readthedocs.io/en/latest/config/) of addok:
+These settings go in the [configuration file](https://addok.org/docs/config/) of addok:
 
 - **CSV_MAX_SIZE**: the maximum size of a file, in bytes (default: `10485760`, which is 10 MB). By
   default, gunicorn also stops a request after 30 seconds: see its `--timeout` option.
@@ -89,7 +89,7 @@ These settings go in the [configuration file](https://addok.readthedocs.io/en/la
 ## More
 
 - [Changelog](https://github.com/addok/addok-csv/blob/main/CHANGELOG.md)
-- [Documentation of addok](https://addok.readthedocs.io/en/latest/)
+- [Documentation of addok](https://addok.org/docs/)
 - Ask a question on the [forum](https://forum.geocommuns.fr/c/adresses/addok-le-geocodeur/17), in
   French or in English
 - Report a problem in the [issues of addok](https://github.com/addok/addok/issues)
